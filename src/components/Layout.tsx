@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { flushOutbox } from '../lib/offline'
 import { useTour } from '../tour/Tour'
 import OfflineBar from './OfflineBar'
+import { bannerDismissed, dismissBanner, isInstalled, platform } from '../lib/install'
 import type { Notification } from '../lib/types'
 import logo from '../assets/first-medical-logo.jpg'
 
@@ -17,6 +18,10 @@ export default function Layout() {
   const [notifs, setNotifs] = useState<Notification[]>([])
   const [showNotifs, setShowNotifs] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
+  // nudge phone users who are still in the browser to put the app on their home screen
+  const [showInstall, setShowInstall] = useState(
+    () => platform() !== 'desktop' && !isInstalled() && !bannerDismissed(),
+  )
 
   async function loadNotifs() {
     if (!navigator.onLine) return
@@ -136,6 +141,12 @@ export default function Layout() {
                     Add to my Google Calendar
                   </button>
                   <button
+                    onClick={() => { setShowMenu(false); navigate('/install') }}
+                    className="block w-full cursor-pointer px-4 py-2 text-left text-sm hover:bg-slate-50"
+                  >
+                    Put the app on my phone
+                  </button>
+                  <button
                     onClick={() => { setShowMenu(false); startTour() }}
                     className="block w-full cursor-pointer px-4 py-2 text-left text-sm hover:bg-slate-50"
                   >
@@ -153,6 +164,26 @@ export default function Layout() {
           </div>
         </div>
       </header>
+      {showInstall && (
+        <div className="border-b border-sky-100 bg-sky-50">
+          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2 text-sm text-sky-900">
+            <span className="flex-1">Use First Medical like an app: put it on your home screen.</span>
+            <button
+              onClick={() => navigate('/install')}
+              className="cursor-pointer font-medium whitespace-nowrap text-sky-700 underline"
+            >
+              Show me how
+            </button>
+            <button
+              onClick={() => { dismissBanner(); setShowInstall(false) }}
+              className="cursor-pointer px-1 text-lg leading-none text-sky-400 hover:text-sky-700"
+              aria-label="Dismiss"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
       <main className="mx-auto max-w-6xl px-4 py-6">
         <Outlet />
       </main>

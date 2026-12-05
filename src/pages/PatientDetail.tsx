@@ -37,6 +37,8 @@ export default function PatientDetail() {
   const { profile } = useAuth()
   const canEdit = profile?.role === 'admin' || profile?.role === 'cf'
   const isAdmin = profile?.role === 'admin'
+  // anyone signed in can hand out a task on a patient they can see (reps included)
+  const canAddTask = !!profile
 
   const [tab, setTab] = useState<Tab>('overview')
   const [patient, setPatient] = useState<Patient | null>(null)
@@ -73,7 +75,7 @@ export default function PatientDetail() {
       supabase.from('patient_notes').select('*, writer:profiles!patient_notes_author_fkey(full_name)').eq('patient_id', id).order('created_at', { ascending: false }),
       supabase.from('visits').select('*, performer:profiles!visits_performed_by_fkey(full_name)').eq('patient_id', id).order('visit_at', { ascending: false }),
       supabase.from('tto_items').select('*, giver:profiles!tto_items_given_by_fkey(full_name)').eq('patient_id', id).order('given_on', { ascending: false }),
-      supabase.from('tasks').select('*, assignee:profiles!tasks_assigned_to_fkey(full_name)').eq('patient_id', id).order('due_on'),
+      supabase.from('tasks').select('*, assignee:profiles!tasks_assigned_to_fkey(full_name), creator:profiles!tasks_created_by_fkey(full_name)').eq('patient_id', id).order('due_on'),
       supabase.from('documents').select('*').eq('patient_id', id).order('created_at', { ascending: false }),
     ])
 
@@ -224,7 +226,7 @@ export default function PatientDetail() {
           </div>
         </div>
         <div className="flex gap-2">
-          {canEdit && !editing && (
+          {(isAdmin || (canEdit && patient.assigned_cf === profile?.id)) && !editing && (
             <button onClick={startEdit} className={btnSecondary}>
               Edit details
             </button>
@@ -367,7 +369,7 @@ export default function PatientDetail() {
           {tab === 'visits' && <VisitsPanel patientId={id!} visits={visits} canEdit={canEdit} onSaved={load} />}
           {tab === 'tube' && <TubeChangePanel patientId={id!} changes={changes} canEdit={canEdit} onSaved={load} />}
           {tab === 'stock' && <TtoPanel patientId={id!} items={tto} canEdit={canEdit} onSaved={load} />}
-          {tab === 'tasks' && <TasksPanel patientId={id!} tasks={tasks} canEdit={canEdit} onSaved={load} />}
+          {tab === 'tasks' && <TasksPanel patientId={id!} tasks={tasks} canEdit={canAddTask} onSaved={load} />}
           {tab === 'docs' && <DocumentsPanel patientId={id!} docs={docs} canEdit={canEdit} onSaved={load} />}
         </>
       )}

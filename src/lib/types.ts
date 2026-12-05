@@ -141,6 +141,7 @@ export interface Task {
   created_by: string | null
   patient?: { first_name: string; last_name: string } | null
   assignee?: { full_name: string } | null
+  creator?: { full_name: string } | null
 }
 
 export interface DocumentRow {

@@ -70,6 +70,12 @@ export default function Login() {
         >
           {mode === 'signin' ? 'New user? Create an account' : 'Already registered? Sign in'}
         </button>
+        <a
+          href={`${import.meta.env.BASE_URL}install`}
+          className="mt-3 block text-center text-xs text-slate-500 hover:underline"
+        >
+          Put the app on your phone’s home screen
+        </a>
       </div>
     </div>
   )

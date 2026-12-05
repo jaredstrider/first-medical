@@ -10,10 +10,11 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'First Medical Tube Change Tracking',
         short_name: 'First Medical',
+        id: '/first-medical/',
         description: 'Patient follow-up and tube change tracking',
         theme_color: '#d01020',
         background_color: '#ffffff',

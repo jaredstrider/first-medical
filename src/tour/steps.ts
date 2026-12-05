@@ -50,6 +50,7 @@ export const TOUR_STEPS: TourStep[] = [
       'Small jobs that are not tube changes live here: phone a caregiver, chase a claim form, drop off stock.',
       'When you finish one, tap its box to tick it off.',
       'You can add a task from any patient’s file, and the app reminds you when it is due.',
+      'You can also give a task to a colleague, for example a CF: pick their name under "Assign to". They get a notification straight away.',
     ],
   },
   {

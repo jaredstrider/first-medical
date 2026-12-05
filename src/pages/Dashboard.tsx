@@ -26,7 +26,7 @@ export default function Dashboard() {
   const taskFetcher = useCallback(async () => {
     const { data } = await supabase
       .from('tasks')
-      .select('*, patient:patients(first_name, last_name), assignee:profiles!tasks_assigned_to_fkey(full_name)')
+      .select('*, patient:patients(first_name, last_name), assignee:profiles!tasks_assigned_to_fkey(full_name), creator:profiles!tasks_created_by_fkey(full_name)')
       .order('due_on')
     return (data ?? []) as Task[]
   }, [])
@@ -67,6 +67,11 @@ export default function Dashboard() {
   const steals = useMemo(() => filtered.filter((p) => p.is_steal_target), [filtered])
   const myTasks = useMemo(
     () => tasks.filter((t) => !t.done && t.assigned_to === profile?.id).slice(0, 8),
+    [tasks, profile],
+  )
+  // tasks I handed to someone else, so I can see whether they are done
+  const givenOut = useMemo(
+    () => tasks.filter((t) => !t.done && t.created_by === profile?.id && t.assigned_to !== profile?.id).slice(0, 8),
     [tasks, profile],
   )
 
@@ -140,12 +145,35 @@ export default function Dashboard() {
                       {t.patient && (
                         <span> · {t.patient.first_name} {t.patient.last_name}</span>
                       )}
+                      {t.created_by && t.created_by !== profile?.id && t.creator && (
+                        <span> · from {t.creator.full_name}</span>
+                      )}
                     </div>
                   </div>
                 </li>
               )
             })}
           </ul>
+          {givenOut.length > 0 && (
+            <>
+              <h3 className="mt-5 mb-2 text-sm font-semibold text-slate-600">Tasks I gave to others</h3>
+              <ul className="space-y-1.5">
+                {givenOut.map((t) => {
+                  const d = daysUntil(t.due_on)
+                  return (
+                    <li key={t.id} className="rounded-lg border border-slate-100 px-3 py-2 text-sm">
+                      <div>{t.title}</div>
+                      <div className="text-xs text-slate-400">
+                        {t.assignee?.full_name ?? 'Someone'} · {formatDate(t.due_on)}
+                        {d !== null && d < 0 && <span className="ml-1 font-medium text-rose-600">overdue</span>}
+                        {t.patient && <span> · {t.patient.first_name} {t.patient.last_name}</span>}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
         </div>
       </div>
 

@@ -26,12 +26,13 @@ export default function TasksPanel({
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (profile?.role === 'admin' && navigator.onLine) {
+    // everyone can hand a task to a colleague, e.g. a rep asking a CF to follow up
+    if (profile && navigator.onLine) {
       supabase
         .from('profiles')
         .select('*')
-        .in('role', ['cf', 'admin'])
         .eq('active', true)
+        .neq('id', profile.id)
         .order('full_name')
         .then(({ data }) => setStaff(data ?? []))
     }
@@ -50,6 +51,7 @@ export default function TasksPanel({
     })
     setBusy(false)
     setTitle('')
+    setAssignee('')
     onSaved()
   }
 
@@ -63,7 +65,10 @@ export default function TasksPanel({
 
   return (
     <div className={card}>
-      <h2 className="mb-3 font-semibold">Task reminders</h2>
+      <h2 className="mb-1 font-semibold">Task reminders</h2>
+      <p className="mb-3 text-xs text-slate-500">
+        Add a follow-up for yourself, or pick a colleague under “Assign to” and they get a notification straight away.
+      </p>
 
       {canEdit && (
         <form onSubmit={add} className="mb-4 space-y-2 rounded-lg bg-slate-50 p-3">
@@ -74,9 +79,15 @@ export default function TasksPanel({
           />
           <div className="flex flex-wrap gap-2">
             <input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} className="!w-auto" />
-            {profile?.role === 'admin' && staff.length > 0 && (
-              <select value={assignee} onChange={(e) => setAssignee(e.target.value)} className="!w-auto">
-                <option value="">Assign to me</option>
+            {staff.length > 0 && (
+              <select
+                value={assignee}
+                onChange={(e) => setAssignee(e.target.value)}
+                className="!w-auto"
+                aria-label="Assign to"
+                title="Assign to"
+              >
+                <option value="">Assign to: me</option>
                 {staff.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.full_name}
@@ -104,14 +115,20 @@ export default function TasksPanel({
                 checked={t.done}
                 onChange={() => toggle(t)}
                 className="!mt-0.5 !w-auto"
-                disabled={!canEdit}
+                disabled={
+                  !canEdit ||
+                  !(profile?.role === 'admin' || t.assigned_to === profile?.id || t.created_by === profile?.id)
+                }
               />
               <div className="flex-1">
                 <span className={t.done ? 'text-slate-400 line-through' : ''}>{t.title}</span>
                 <div className="text-xs text-slate-400">
                   {formatDate(t.due_on)}
                   {late && <span className="ml-1 font-medium text-rose-600">overdue</span>}
-                  {t.assignee && <span> · {t.assignee.full_name}</span>}
+                  {t.assignee && <span> · {t.assigned_to === profile?.id ? 'you' : t.assignee.full_name}</span>}
+                  {t.creator && t.created_by !== t.assigned_to && (
+                    <span> · from {t.created_by === profile?.id ? 'you' : t.creator.full_name}</span>
+                  )}
                 </div>
               </div>
             </li>

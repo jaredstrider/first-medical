@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { TourProvider } from './tour/Tour'
 import Layout from './components/Layout'
@@ -10,11 +10,23 @@ import PatientDetail from './pages/PatientDetail'
 import Library from './pages/Library'
 import CalendarSync from './pages/CalendarSync'
 import Admin from './pages/Admin'
+import Install from './pages/Install'
 
 function Shell() {
   const { session, profile, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <div className="flex min-h-screen items-center justify-center text-slate-400">Loading…</div>
-  if (!session) return <Login />
+  if (!session) {
+    // the install guide is open to everyone, so people can set up their phone before signing in
+    if (location.pathname === '/install') {
+      return (
+        <div className="min-h-screen px-4 py-8">
+          <Install signedIn={false} />
+        </div>
+      )
+    }
+    return <Login />
+  }
   return (
     <Routes>
       <Route element={<TourProvider><Layout /></TourProvider>}>
@@ -24,6 +36,7 @@ function Shell() {
         <Route path="patients/:id" element={<PatientDetail />} />
         <Route path="library" element={<Library />} />
         <Route path="calendar-sync" element={<CalendarSync />} />
+        <Route path="install" element={<Install />} />
         {profile?.role === 'admin' && <Route path="admin" element={<Admin />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
