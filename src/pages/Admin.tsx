@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/dates'
-import { btnPrimary, card } from '../lib/ui'
+import { btnDanger, btnPrimary, card } from '../lib/ui'
 import { DOC_LABELS, STATUS_LABELS } from '../lib/types'
 import type { DocumentRow, Patient, Profile, Region } from '../lib/types'
 
-type Tab = 'users' | 'caseloads' | 'documents' | 'regions'
+type Tab = 'users' | 'caseloads' | 'documents' | 'regions' | 'settings'
 
 export default function Admin() {
   const [tab, setTab] = useState<Tab>('users')
@@ -16,11 +16,39 @@ export default function Admin() {
   const [docs, setDocs] = useState<DocumentRow[]>([])
   const [newRegion, setNewRegion] = useState('')
   const [msg, setMsg] = useState('')
-  // never-approved sign-ups: inactive and never onboarded (a switched-off former colleague has onboarded_at or patients)
-  const pending = useMemo(
-    () => users.filter((u) => !u.active && !u.onboarded_at && !patients.some((p) => p.assigned_cf === u.id)),
-    [users, patients],
-  )
+  // sign-ups with a non-company email that nobody has approved yet (set by the database at sign-up)
+  const pending = useMemo(() => users.filter((u) => u.needs_approval && !u.active), [users])
+  const demoPatients = useMemo(() => patients.filter((p) => p.is_demo), [patients])
+  const [removing, setRemoving] = useState(false)
+  const [removedMsg, setRemovedMsg] = useState('')
+
+  async function removeDemoPatients() {
+    if (!demoPatients.length) return
+    const ok = window.confirm(
+      `Remove all ${demoPatients.length} demo patients?\n\nTheir visits, notes, tasks, stock and documents are deleted too. Real patients are not touched. This cannot be undone.`,
+    )
+    if (!ok) return
+    setRemoving(true)
+    setMsg('')
+    try {
+      // files first: storage is not removed by the database delete
+      for (const p of demoPatients) {
+        const { data: files } = await supabase.storage.from('patient-docs').list(p.id)
+        if (files?.length) {
+          const { error } = await supabase.storage.from('patient-docs').remove(files.map((f) => `${p.id}/${f.name}`))
+          if (error) throw error
+        }
+      }
+      const { data, error } = await supabase.rpc('remove_demo_patients')
+      if (error) throw error
+      setRemovedMsg(`Done. ${data} demo patients removed.`)
+      await load()
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Could not remove the demo patients. Try again.')
+    } finally {
+      setRemoving(false)
+    }
+  }
 
   async function load() {
     const [u, r, p, d] = await Promise.all([
@@ -89,6 +117,7 @@ export default function Admin() {
         {tabBtn('caseloads', 'CF caseloads')}
         {tabBtn('documents', 'All documents')}
         {tabBtn('regions', 'Regions')}
+        {tabBtn('settings', 'Settings')}
       </div>
 
       {tab === 'users' && pending.length > 0 && (
@@ -107,7 +136,7 @@ export default function Admin() {
                     {u.email} · signed up {u.created_at ? formatDate(u.created_at) : ""}
                   </div>
                 </div>
-                <button onClick={() => updateUser(u.id, { active: true })} className={btnPrimary}>
+                <button onClick={() => updateUser(u.id, { active: true, needs_approval: false })} className={btnPrimary}>
                   Approve
                 </button>
               </li>
@@ -166,7 +195,9 @@ export default function Admin() {
                       <input
                         type="checkbox"
                         checked={u.active}
-                        onChange={(e) => updateUser(u.id, { active: e.target.checked })}
+                        onChange={(e) =>
+                          updateUser(u.id, e.target.checked ? { active: true, needs_approval: false } : { active: false })
+                        }
                         className="!w-auto"
                       />
                     </td>
@@ -175,6 +206,33 @@ export default function Admin() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {tab === 'settings' && (
+        <div className={`${card} space-y-3`}>
+          <h2 className="font-semibold">Demo patients</h2>
+          {removedMsg && <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{removedMsg}</div>}
+          {demoPatients.length > 0 ? (
+            <>
+              <p className="text-sm text-slate-600">
+                These {demoPatients.length} made-up patients were added to show how the app works. Remove them before
+                your team starts adding real patients. Real patients are not touched.
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {demoPatients.map((p) => (
+                  <li key={p.id} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm">
+                    {p.first_name} {p.last_name}
+                  </li>
+                ))}
+              </ul>
+              <button onClick={removeDemoPatients} disabled={removing} className={btnDanger}>
+                {removing ? 'Removing…' : `Remove all ${demoPatients.length} demo patients`}
+              </button>
+            </>
+          ) : (
+            <p className="text-sm text-slate-600">There are no demo patients. Every patient in the app is real.</p>
+          )}
         </div>
       )}
 

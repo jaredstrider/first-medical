@@ -49,10 +49,13 @@ export interface Profile {
   active: boolean
   onboarded_at?: string | null
   created_at?: string
+  needs_approval?: boolean
   region?: Region | null
 }
 
 export interface Patient {
+  /** made-up patient for showing the app; Admin > Settings removes them */
+  is_demo?: boolean
   id: string
   patient_ref: string | null
   first_name: string

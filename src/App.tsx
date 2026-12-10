@@ -13,9 +13,10 @@ import Admin from './pages/Admin'
 import Install from './pages/Install'
 import HowTo from './pages/HowTo'
 import Pending from './pages/Pending'
+import AccountCheck from './pages/AccountCheck'
 
 function Shell() {
-  const { session, profile, loading } = useAuth()
+  const { session, profile, loading, profileError } = useAuth()
   const location = useLocation()
   if (loading) return <div className="flex min-h-screen items-center justify-center text-slate-400">Loading…</div>
   if (!session) {
@@ -37,8 +38,10 @@ function Shell() {
     }
     return <Login />
   }
+  // the app renders only for a known, active profile: unknown state = retry screen, never the app
+  if (!profile) return <AccountCheck failed={profileError} />
   // non-First Medical sign-ups wait here until an admin switches them on (the database also blocks them)
-  if (profile && !profile.active) {
+  if (!profile.active) {
     if (location.pathname === '/how-to') {
       return (
         <div className="min-h-screen px-4 py-8">
