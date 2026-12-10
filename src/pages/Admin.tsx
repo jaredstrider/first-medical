@@ -16,6 +16,11 @@ export default function Admin() {
   const [docs, setDocs] = useState<DocumentRow[]>([])
   const [newRegion, setNewRegion] = useState('')
   const [msg, setMsg] = useState('')
+  // never-approved sign-ups: inactive and never onboarded (a switched-off former colleague has onboarded_at or patients)
+  const pending = useMemo(
+    () => users.filter((u) => !u.active && !u.onboarded_at && !patients.some((p) => p.assigned_cf === u.id)),
+    [users, patients],
+  )
 
   async function load() {
     const [u, r, p, d] = await Promise.all([
@@ -86,10 +91,35 @@ export default function Admin() {
         {tabBtn('regions', 'Regions')}
       </div>
 
+      {tab === 'users' && pending.length > 0 && (
+        <div className={`${card} border-amber-300 bg-amber-50`}>
+          <h2 className="font-semibold">Waiting for approval ({pending.length})</h2>
+          <p className="mb-3 text-sm text-slate-600">
+            These people signed up with an email that is not @firstmedical.co.za. They cannot see anything until you
+            approve them. Ignore anyone you do not know.
+          </p>
+          <ul className="divide-y divide-amber-200">
+            {pending.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{u.full_name}</div>
+                  <div className="text-sm text-slate-500">
+                    {u.email} · signed up {u.created_at ? formatDate(u.created_at) : ""}
+                  </div>
+                </div>
+                <button onClick={() => updateUser(u.id, { active: true })} className={btnPrimary}>
+                  Approve
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {tab === 'users' && (
         <div className={card}>
           <p className="mb-3 text-xs text-slate-400">
-            New team members create their own account on the sign-in page, then you set their role and region here.
+            New team members create their own account on the sign-in page. A @firstmedical.co.za email gets in at once; any other email waits for your approval above. Set role and region here.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

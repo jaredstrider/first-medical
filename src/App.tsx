@@ -12,6 +12,7 @@ import CalendarSync from './pages/CalendarSync'
 import Admin from './pages/Admin'
 import Install from './pages/Install'
 import HowTo from './pages/HowTo'
+import Pending from './pages/Pending'
 
 function Shell() {
   const { session, profile, loading } = useAuth()
@@ -35,6 +36,17 @@ function Shell() {
       )
     }
     return <Login />
+  }
+  // non-First Medical sign-ups wait here until an admin switches them on (the database also blocks them)
+  if (profile && !profile.active) {
+    if (location.pathname === '/how-to') {
+      return (
+        <div className="min-h-screen px-4 py-8">
+          <HowTo signedIn={false} />
+        </div>
+      )
+    }
+    return <Pending />
   }
   return (
     <Routes>

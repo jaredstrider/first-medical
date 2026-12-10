@@ -48,6 +48,7 @@ export interface Profile {
   phone: string | null
   active: boolean
   onboarded_at?: string | null
+  created_at?: string
   region?: Region | null
 }
 

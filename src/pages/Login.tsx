@@ -63,6 +63,11 @@ export default function Login() {
           <div>
             <label>Email</label>
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@firstmedical.co.za" />
+            {mode === 'signup' && (
+              <p className="mt-1 text-xs text-slate-500">
+                Use your @firstmedical.co.za work email to get in straight away. Other emails wait for approval.
+              </p>
+            )}
           </div>
           <div>
             <label>Password</label>
