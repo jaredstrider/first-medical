@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { btnSecondary, card } from '../lib/ui'
 
@@ -7,7 +8,19 @@ const FUNCTIONS_BASE = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/calend
 export default function CalendarSync() {
   const { profile } = useAuth()
   const [copied, setCopied] = useState(false)
-  const url = profile?.calendar_token ? `${FUNCTIONS_BASE}?token=${profile.calendar_token}` : ''
+  const [token, setToken] = useState('')
+  const url = token ? `${FUNCTIONS_BASE}?token=${token}` : ''
+
+  // the token is the calendar link's password, so only its owner can read it (calendar_tokens RLS)
+  useEffect(() => {
+    if (!profile) return
+    supabase
+      .from('calendar_tokens')
+      .select('token')
+      .eq('user_id', profile.id)
+      .maybeSingle()
+      .then(({ data }) => setToken(data?.token ?? ''))
+  }, [profile])
 
   async function copy() {
     await navigator.clipboard.writeText(url)

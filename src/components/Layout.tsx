@@ -56,12 +56,13 @@ export default function Layout() {
     <div className="min-h-screen">
       <OfflineBar />
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:flex-nowrap">
           <img src={logo} alt="First Medical Company" className="h-8 w-auto shrink-0" />
           <div className="hidden shrink-0 border-l border-slate-200 pl-3 text-[11px] leading-tight text-slate-400 lg:block">
             Tube Change<br />Tracking
           </div>
-          <nav className="flex gap-1 overflow-x-auto">
+          {/* phones: tabs get their own full-width row under the logo, so nothing is cut off */}
+          <nav className="order-last flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
             <NavLink to="/" end className={tab}>Dashboard</NavLink>
             <NavLink to="/patients" className={tab}>Patients</NavLink>
             <NavLink to="/library" className={tab}>Library</NavLink>
@@ -69,6 +70,21 @@ export default function Layout() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            <NavLink
+              to="/how-to"
+              className={({ isActive }) =>
+                `flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium whitespace-nowrap ${
+                  isActive ? 'border-brand-600 bg-brand-600 text-white' : 'border-brand-200 text-brand-700 hover:bg-brand-50'
+                }`
+              }
+              title="How to use the app: training videos"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M10 8l6 4-6 4z" fill="currentColor" />
+              </svg>
+              How to use
+            </NavLink>
             <div className="relative">
               <button
                 onClick={() => { setShowNotifs(!showNotifs); setShowMenu(false) }}

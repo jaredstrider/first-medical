@@ -42,6 +42,16 @@ export default function Login() {
         <div className="mb-6 text-center">
           <img src={logo} alt="First Medical Company" className="mx-auto mb-3 w-52" />
           <p className="text-sm text-slate-500">Patient Follow-Up & Tube Change Tracking</p>
+          <a
+            href={`${import.meta.env.BASE_URL}how-to`}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-brand-200 px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M10 8l6 4-6 4z" fill="currentColor" />
+            </svg>
+            How to use the app (videos)
+          </a>
         </div>
         <form onSubmit={submit} className="space-y-3">
           {mode === 'signup' && (

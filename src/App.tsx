@@ -11,6 +11,7 @@ import Library from './pages/Library'
 import CalendarSync from './pages/CalendarSync'
 import Admin from './pages/Admin'
 import Install from './pages/Install'
+import HowTo from './pages/HowTo'
 
 function Shell() {
   const { session, profile, loading } = useAuth()
@@ -22,6 +23,14 @@ function Shell() {
       return (
         <div className="min-h-screen px-4 py-8">
           <Install signedIn={false} />
+        </div>
+      )
+    }
+    // the training videos are open to everyone too, so new staff can watch before they sign up
+    if (location.pathname === '/how-to') {
+      return (
+        <div className="min-h-screen px-4 py-8">
+          <HowTo signedIn={false} />
         </div>
       )
     }
@@ -37,6 +46,7 @@ function Shell() {
         <Route path="library" element={<Library />} />
         <Route path="calendar-sync" element={<CalendarSync />} />
         <Route path="install" element={<Install />} />
+        <Route path="how-to" element={<HowTo />} />
         {profile?.role === 'admin' && <Route path="admin" element={<Admin />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
